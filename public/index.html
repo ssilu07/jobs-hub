@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freelance &amp; Job Command Center — Live Crawler, Direct Bidding &amp; AI Replies</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">⚡</div>
+        <div class="brand-copy">
+          <h1>Freelance &amp; Job Command Center</h1>
+          <span class="brand-sub">Live Open Projects • Direct Freelancer API Bidding • AI Client Replies • Autofill</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <span id="apiStatusPill" class="api-status-pill" title="Freelancer.com Official API connection status">🔌 API: Not Connected</span>
+        <button type="button" id="topCrawlBtn" class="btn btn-amber">🕷️ Crawl Live</button>
+      </div>
+    </header>
+
+    <!-- Main Navigation Tablist -->
+    <nav class="main-nav" role="tablist" focusgroup="tablist nomemory" aria-label="Workspace sections">
+      <button type="button" id="tab-freelance" class="nav-tab active" role="tab" aria-selected="true" focusgroupstart data-view="view-freelance">
+        🕷️ Live Freelance <span id="navBadgeFreelance" class="nav-pill">0</span>
+      </button>
+      <button type="button" id="tab-inbox" class="nav-tab" role="tab" aria-selected="false" data-view="view-inbox">
+        💬 Client Inbox
+      </button>
+      <button type="button" id="tab-jobs" class="nav-tab" role="tab" aria-selected="false" data-view="view-jobs">
+        🎯 Jobs &amp; Govt CS <span id="navBadgeJobs" class="nav-pill">0</span>
+      </button>
+      <button type="button" id="tab-tracker" class="nav-tab" role="tab" aria-selected="false" data-view="view-tracker">
+        📊 Bid Tracker <span id="navBadgeTracker" class="nav-pill">0</span>
+      </button>
+      <button type="button" id="tab-settings" class="nav-tab" role="tab" aria-selected="false" data-view="view-settings">
+        ⚙️ Profile &amp; Autofill
+      </button>
+    </nav>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastBanner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <!-- MAIN CONTENT VIEWS -->
+    <main class="workspace">
+
+      <!-- VIEW 1: LIVE FREELANCE CRAWLER + DIRECT BID STUDIO -->
+      <section id="view-freelance" class="view-panel active" role="tabpanel" aria-labelledby="tab-freelance">
+        <div class="freelance-split">
+          <!-- LEFT COLUMN: FILTERS + LIVE OPEN PROJECTS FEED -->
+          <div class="feed-column">
+            <div class="control-card">
+              <div class="control-top-row">
+                <div class="search-wrap">
+                  <input type="search" id="flSearchInput" placeholder="Search live open gigs: android bug, flutter app, excel vba, ai bot...">
+                  <button type="button" id="flSearchBtn" class="btn btn-primary btn-sm">🔍 Search</button>
+                </div>
+                <label class="auto-refresh-toggle" title="Automatically crawl fresh open projects every 5 minutes">
+                  <input type="checkbox" id="flAutoRefreshCb">
+                  <span>Auto 5m</span>
+                </label>
+              </div>
+
+              <!-- Live Source Counts -->
+              <div class="sources-strip" id="flSourcesStrip">
+                <span class="src-chip" data-src="freelancer_com">Freelancer.com <strong id="srcFlc">0</strong></span>
+                <span class="src-chip" data-src="peopleperhour">PeoplePerHour <strong id="srcPph">0</strong></span>
+                <span class="src-chip" data-src="twine">Twine <strong id="srcTwine">0</strong></span>
+                <span class="src-chip" data-src="remote_contracts">Remote Gigs <strong id="srcRemote">0</strong></span>
+                <span class="src-chip" data-src="github_bounty">Bounties <strong id="srcGh">0</strong></span>
+                <span class="crawl-time-label" id="flLastCrawlLabel">Not crawled yet</span>
+              </div>
+
+              <!-- Niche Filter Tabs -->
+              <div class="niche-tabs" role="tablist" focusgroup="tablist nomemory" aria-label="Freelance niches">
+                <button type="button" class="niche-btn active" role="tab" aria-selected="true" focusgroupstart data-niche="all">🔥 All <span id="cntAll">0</span></button>
+                <button type="button" class="niche-btn" role="tab" aria-selected="false" data-niche="mobile_app">📱 Mobile <span id="cntMobile">0</span></button>
+                <button type="button" class="niche-btn" role="tab" aria-selected="false" data-niche="bug_fix">🐛 Bugs/Fixes <span id="cntBug">0</span></button>
+                <button type="button" class="niche-btn" role="tab" aria-selected="false" data-niche="excel_sheets">📊 Excel <span id="cntExcel">0</span></button>
+                <button type="button" class="niche-btn" role="tab" aria-selected="false" data-niche="ai_buildable">🤖 AI Apps <span id="cntAi">0</span></button>
+              </div>
+
+              <!-- Region, Sort & Quick Chips -->
+              <div class="filter-bar">
+                <select id="flRegionSelect" aria-label="Filter by region">
+                  <option value="all" selected>🌍 Worldwide (All)</option>
+                  <option value="international">🌎 Out of India (Global)</option>
+                  <option value="india">📍 India (INR)</option>
+                </select>
+                <select id="flSortSelect" aria-label="Sort projects">
+                  <option value="latest" selected>🕒 Latest First</option>
+                  <option value="low_bids">🟢 Fewest Bids</option>
+                  <option value="budget">💰 Highest Budget</option>
+                  <option value="match">⚡ Best Match</option>
+                </select>
+                <button type="button" id="flChip24h" class="chip-toggle">🔥 Last 24h</button>
+                <button type="button" id="flChipLowBids" class="chip-toggle">🟢 &le;15 Bids</button>
+                <button type="button" id="flRestoreBtn" class="chip-toggle chip-danger hidden">🗑️ Restore (<span id="flHiddenCnt">0</span>)</button>
+              </div>
+            </div>
+
+            <div id="flFeedStats" class="stats-line hidden"></div>
+            <div id="flProjectsList" class="cards-list">
+              <div class="empty-box">⏳ Loading live active freelance projects worldwide...</div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: DIRECT BID STUDIO -->
+          <aside class="studio-column" id="bidStudioPane">
+            <div id="studioEmpty" class="studio-empty">
+              <div class="studio-empty-icon">🚀</div>
+              <h2>Direct Bid Studio</h2>
+              <p>Select any open freelance project on the left to inspect full details, generate a tailored pitch, and place a bid directly via Freelancer.com API or 1-click copy &amp; open.</p>
+            </div>
+
+            <div id="studioContent" class="studio-content hidden">
+              <div class="studio-header">
+                <div class="studio-badges" id="studioBadges"></div>
+                <h2 id="studioTitle">Project Title</h2>
+                <div class="studio-meta" id="studioMeta"></div>
+              </div>
+
+              <div class="studio-desc-box">
+                <div class="studio-section-label">Client Requirement</div>
+                <p id="studioDesc"></p>
+                <div class="studio-skills" id="studioSkills"></div>
+              </div>
+
+              <div class="studio-bid-form">
+                <div class="studio-section-row">
+                  <span class="studio-section-label">Your Bid &amp; Proposal</span>
+                  <button type="button" id="studioEnhanceBtn" class="btn btn-purple btn-xs" title="Regenerate or polish pitch with Gemini AI">✨ AI Polish Pitch</button>
+                </div>
+
+                <div class="bid-inputs-row">
+                  <div class="field-group">
+                    <label for="studioBidAmount">Bid Amount (<span id="studioCurrency">USD</span>)</label>
+                    <input type="number" id="studioBidAmount" min="1" step="1" placeholder="e.g. 250">
+                  </div>
+                  <div class="field-group">
+                    <label for="studioBidDays">Delivery (Days)</label>
+                    <input type="number" id="studioBidDays" min="1" max="90" value="5">
+                  </div>
+                </div>
+
+                <div class="field-group">
+                  <label for="studioPitchText">Tailored Proposal (Editable)</label>
+                  <textarea id="studioPitchText" rows="9"></textarea>
+                </div>
+
+                <div class="studio-actions">
+                  <button type="button" id="studioApiBidBtn" class="btn btn-amber">🚀 Submit Bid via Freelancer API</button>
+                  <button type="button" id="studioCopyOpenBtn" class="btn btn-primary">📋 Copy Pitch &amp; Open Page ↗</button>
+                  <button type="button" id="studioMarkBidBtn" class="btn btn-secondary">✅ Track as Bid</button>
+                </div>
+                <p id="studioApiHint" class="studio-hint"></p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: CLIENT INBOX & AI SMART REPLY CO-PILOT -->
+      <section id="view-inbox" class="view-panel" role="tabpanel" aria-labelledby="tab-inbox" hidden>
+        <div class="inbox-grid">
+          <!-- Left: Freelancer.com Live Threads (API) -->
+          <div class="inbox-left card-box">
+            <div class="card-head">
+              <div>
+                <h2>💬 Freelancer.com Live Inbox</h2>
+                <p class="muted">Read &amp; reply to clients directly via Official Freelancer API</p>
+              </div>
+              <button type="button" id="inboxRefreshBtn" class="btn btn-primary btn-sm">🔄 Sync Inbox</button>
+            </div>
+
+            <div id="inboxAuthNotice" class="info-callout">
+              <strong>Connect Freelancer.com API Token</strong> in <em>⚙️ Profile &amp; Autofill</em> to load your live client threads and send replies directly from here.
+              <div class="callout-links">
+                <a href="https://www.freelancer.com/messages" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Open Freelancer Inbox ↗</a>
+                <a href="https://www.upwork.com/ab/messages/" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">Upwork Inbox ↗</a>
+                <a href="https://www.peopleperhour.com/stream/list" target="_blank" rel="noopener" class="btn btn-secondary btn-xs">PeoplePerHour ↗</a>
+              </div>
+            </div>
+
+            <div id="inboxThreadsList" class="threads-list"></div>
+          </div>
+
+          <!-- Right: Active Thread Chat OR Universal AI Reply Assistant -->
+          <div class="inbox-right card-box">
+            <div class="card-head">
+              <div>
+                <h2 id="chatPanelTitle">🤖 AI Client Reply Assistant</h2>
+                <p class="muted" id="chatPanelSub">Paste any client message (or select a live thread on the left) for instant 1-click replies</p>
+              </div>
+            </div>
+
+            <div id="liveThreadMessages" class="chat-messages hidden"></div>
+
+            <div id="manualClientMsgBox" class="field-group">
+              <label for="clientMsgInput">Client's Message (from Freelancer, Upwork, PeoplePerHour, or WhatsApp):</label>
+              <textarea id="clientMsgInput" rows="3" placeholder="Paste what the client asked, e.g. 'Can you fix this Android crash by Friday and what is your price?'"></textarea>
+            </div>
+
+            <div class="reply-chips-row">
+              <button type="button" class="reply-chip" data-reply-mode="smart">⚡ Smart Context Reply</button>
+              <button type="button" class="reply-chip" data-reply-mode="specs">📋 Ask Specs / Files</button>
+              <button type="button" class="reply-chip" data-reply-mode="portfolio">📱 Share Portfolio</button>
+              <button type="button" class="reply-chip" data-reply-mode="quote">💰 Confirm Quote &amp; Start</button>
+            </div>
+
+            <div class="field-group">
+              <label for="replyDraftInput">Your Reply (Editable):</label>
+              <textarea id="replyDraftInput" rows="6" placeholder="Click any quick reply chip above to generate a tailored response..."></textarea>
+            </div>
+
+            <div class="studio-actions">
+              <button type="button" id="sendThreadReplyBtn" class="btn btn-amber hidden">📨 Send Reply via API</button>
+              <button type="button" id="copyReplyBtn" class="btn btn-primary">📋 Copy Reply</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: JOBS & GOVT CS -->
+      <section id="view-jobs" class="view-panel" role="tabpanel" aria-labelledby="tab-jobs" hidden>
+        <div class="control-card">
+          <div class="control-top-row">
+            <div class="search-wrap">
+              <input type="text" id="jobRoleInput" value="Senior Android Developer" placeholder="Target role: Android Developer, Flutter, Govt CS...">
+              <select id="jobLocationSelect" aria-label="Job location">
+                <option value="Delhi NCR" selected>Delhi NCR</option>
+                <option value="India">India (All)</option>
+                <option value="Bengaluru">Bengaluru</option>
+                <option value="Remote">Remote</option>
+              </select>
+              <button type="button" id="jobSearchBtn" class="btn btn-primary btn-sm">🔍 Search Jobs</button>
+            </div>
+          </div>
+
+          <div class="niche-tabs" role="tablist" aria-label="Job categories">
+            <button type="button" class="job-cat-btn active" data-jcat="india">🇮🇳 India <span id="jCntIndia">0</span></button>
+            <button type="button" class="job-cat-btn" data-jcat="govt">🏛️ Govt CS/PSU <span id="jCntGovt">0</span></button>
+            <button type="button" class="job-cat-btn" data-jcat="international">🌍 Out of India <span id="jCntIntl">0</span></button>
+            <button type="button" class="job-cat-btn" data-jcat="all">⚡ All <span id="jCntAll">0</span></button>
+          </div>
+        </div>
+
+        <div id="jobsList" class="cards-list">
+          <div class="empty-box">Click "🔍 Search Jobs" or switch here to load live India, Govt CS/PSU &amp; Global openings.</div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: BID & APPLICATION TRACKER -->
+      <section id="view-tracker" class="view-panel" role="tabpanel" aria-labelledby="tab-tracker" hidden>
+        <div class="card-box">
+          <div class="card-head">
+            <div>
+              <h2>📊 Bid &amp; Application Tracker</h2>
+              <p class="muted">All freelance bids &amp; job applications you've saved or submitted</p>
+            </div>
+            <button type="button" id="clearTrackerBtn" class="btn btn-secondary btn-sm">🗑️ Clear All</button>
+          </div>
+          <div id="trackerList" class="tracker-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: PROFILE, API KEYS & 1-CLICK AUTOFILL BOOKMARKLET -->
+      <section id="view-settings" class="view-panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div class="settings-grid">
+          <!-- API Keys & Direct Bidding Setup -->
+          <div class="card-box">
+            <h2>🔑 Freelancer.com Official API &amp; Gemini AI</h2>
+            <p class="muted">Keys are saved locally in your browser only — never stored on any database.</p>
+
+            <div class="field-group">
+              <label for="cfgFreelancerToken">Freelancer.com OAuth Personal Access Token</label>
+              <input type="password" id="cfgFreelancerToken" placeholder="Paste your Freelancer.com OAuth token">
+              <div class="inline-actions">
+                <button type="button" id="testFlTokenBtn" class="btn btn-amber btn-sm">🔌 Verify Token</button>
+                <a href="https://accounts.freelancer.com/settings/develop" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Get Token from Freelancer.com ↗</a>
+              </div>
+              <small id="tokenVerifyMsg" class="muted"></small>
+            </div>
+
+            <div class="field-group">
+              <label for="cfgGeminiKey">Gemini API Key (Optional — for AI-polished proposals)</label>
+              <input type="password" id="cfgGeminiKey" placeholder="AIza... (optional)">
+            </div>
+
+            <hr class="divider">
+
+            <h2>⚡ 1-Click Universal Autofill (No Extension Needed!)</h2>
+            <p class="muted">Drag the button below to your Chrome/Edge Bookmarks Bar once. Then click it on <strong>any</strong> job application form or freelance bid page to autofill your profile &amp; latest pitch instantly!</p>
+            <div class="bookmarklet-box">
+              <a id="autofillBookmarklet" href="#" class="btn btn-purple" draggable="true">⚡ Autofill Form / Bid</a>
+              <button type="button" id="copyProfileJsonBtn" class="btn btn-secondary btn-sm">📋 Copy Profile JSON</button>
+            </div>
+          </div>
+
+          <!-- Candidate Profile -->
+          <div class="card-box">
+            <h2>👤 Your Profile (Used for Pitches &amp; Autofill)</h2>
+            <form id="profileForm" class="profile-grid">
+              <div class="field-group">
+                <label for="profName">Full Name</label>
+                <input type="text" id="profName">
+              </div>
+              <div class="field-group">
+                <label for="profEmail">Email</label>
+                <input type="email" id="profEmail">
+              </div>
+              <div class="field-group">
+                <label for="profPhone">Phone</label>
+                <input type="tel" id="profPhone">
+              </div>
+              <div class="field-group">
+                <label for="profCity">City / Country</label>
+                <input type="text" id="profCity">
+              </div>
+              <div class="field-group">
+                <label for="profRole">Role / Title</label>
+                <input type="text" id="profRole">
+              </div>
+              <div class="field-group">
+                <label for="profExp">Experience (Years)</label>
+                <input type="text" id="profExp">
+              </div>
+              <div class="field-group full-span">
+                <label for="profPortfolio">Portfolio / Play Store App URL</label>
+                <input type="url" id="profPortfolio">
+              </div>
+              <div class="field-group full-span">
+                <label for="profGithub">GitHub URL</label>
+                <input type="url" id="profGithub">
+              </div>
+              <div class="field-group full-span">
+                <label for="profLinkedin">LinkedIn URL</label>
+                <input type="url" id="profLinkedin">
+              </div>
+              <div class="field-group full-span">
+                <label for="profSkills">Skills (comma separated)</label>
+                <input type="text" id="profSkills">
+              </div>
+              <div class="full-span">
+                <button type="submit" class="btn btn-primary">💾 Save Profile &amp; Update Autofill Bookmarklet</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native Modal Dialog for Bid Studio on Narrow / Side-Browser Screens -->
+  <dialog id="mobileBidDialog" class="mobile-bid-dialog" closedby="any" aria-labelledby="mobileBidTitle">
+    <div class="dialog-shell">
+      <div class="dialog-head">
+        <h1 id="mobileBidTitle">🚀 Bid Studio</h1>
+        <form method="dialog">
+          <button type="submit" value="close" class="btn btn-secondary btn-xs" aria-label="Close">✕</button>
+        </form>
+      </div>
+      <div id="mobileBidBody"></div>
+    </div>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>
