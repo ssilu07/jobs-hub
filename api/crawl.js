@@ -13,10 +13,13 @@ module.exports = async (req, res) => {
   try {
     const query = String(req.query?.query || "").trim();
     const maxAgeDays = Math.min(30, Math.max(1, Number(req.query?.maxAgeDays) || 14));
+    const excludeRaw = String(req.query?.excludeIds || "").trim();
+    const dismissedIds = excludeRaw ? excludeRaw.split(",").map(s => s.trim()).filter(Boolean) : [];
 
     const result = await FreelanceCrawler.crawlAllLiveProjects({
       query,
-      maxAgeDays
+      maxAgeDays,
+      dismissedIds
     });
 
     res.statusCode = 200;

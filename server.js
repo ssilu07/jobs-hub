@@ -17,6 +17,7 @@ const API_ROUTES = {
   "/api/pitch": require("./api/pitch.js"),
   "/api/freelancer/me": require("./api/freelancer/me.js"),
   "/api/freelancer/bid": require("./api/freelancer/bid.js"),
+  "/api/freelancer/bids": require("./api/freelancer/bids.js"),
   "/api/freelancer/messages": require("./api/freelancer/messages.js")
 };
 

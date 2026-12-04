@@ -156,8 +156,12 @@
                 <div class="studio-actions">
                   <button type="button" id="studioApiBidBtn" class="btn btn-amber">🚀 Submit Bid via Freelancer API</button>
                   <button type="button" id="studioCopyOpenBtn" class="btn btn-primary">📋 Copy Pitch &amp; Open Page ↗</button>
-                  <button type="button" id="studioMarkBidBtn" class="btn btn-secondary">✅ Track as Bid</button>
+                  <button type="button" id="studioMarkBidBtn" class="btn btn-success">✅ Bid Done &amp; Remove</button>
                 </div>
+                <label class="auto-remove-check" title="Automatically remove project from active list and log in Bid Tracker when you click Copy & Open">
+                  <input type="checkbox" id="studioAutoRemoveCb" checked>
+                  <span>Auto-remove from active list when opened (never show again)</span>
+                </label>
                 <p id="studioApiHint" class="studio-hint"></p>
               </div>
             </div>
@@ -261,9 +265,16 @@
           <div class="card-head">
             <div>
               <h2>📊 Bid &amp; Application Tracker</h2>
-              <p class="muted">All freelance bids &amp; job applications you've saved or submitted</p>
+              <p class="muted">Any project here is automatically removed from the Live Freelance list so you never bid twice</p>
             </div>
-            <button type="button" id="clearTrackerBtn" class="btn btn-secondary btn-sm">🗑️ Clear All</button>
+            <div class="inline-actions">
+              <button type="button" id="syncFlBidsBtn" class="btn btn-amber btn-sm" title="Sync all your past & active Freelancer.com bids via Official API">🔄 Sync Freelancer Bids</button>
+              <button type="button" id="clearTrackerBtn" class="btn btn-secondary btn-sm">🗑️ Clear All</button>
+            </div>
+          </div>
+          <div class="tracker-add-row">
+            <input type="text" id="manualExcludeInput" placeholder="Already bid elsewhere? Paste project URL or ID (e.g. https://www.freelancer.com/projects/...) to mark done & remove">
+            <button type="button" id="manualExcludeBtn" class="btn btn-success btn-sm">✅ Mark Bid &amp; Remove</button>
           </div>
           <div id="trackerList" class="tracker-list"></div>
         </div>

@@ -20,6 +20,39 @@
     }
   };
 
+  const SEEDED_CONFIRMED_BIDS = [
+    {
+      id: "flc-40849905",
+      title: "Compile Android App & Add Key",
+      source: "Freelancer.com",
+      url: "https://www.freelancer.com/projects/android-app-development/Compile-Android-App-Add-Key",
+      amount: "INR 5500 (2d)",
+      status: "Bid Sent",
+      kind: "freelance",
+      savedAt: "2026-12-04T10:25:00.000Z"
+    },
+    {
+      id: "flc-40845219",
+      title: "Resize POS App & Integrate Printer",
+      source: "Freelancer.com",
+      url: "https://www.freelancer.com/projects/android-app-development/Resize-POS-App-Integrate-Printer",
+      amount: "INR 1200 (3d)",
+      status: "Bid Sent",
+      kind: "freelance",
+      savedAt: "2026-12-02T19:02:00.000Z"
+    },
+    {
+      id: "flc-40847135",
+      title: "Publish My 2 Apps on Google Play",
+      source: "Freelancer.com",
+      url: "https://www.freelancer.com/projects/java/Publish-Apps-Google-Play",
+      amount: "INR 4000 (4d)",
+      status: "Bid Sent",
+      kind: "freelance",
+      savedAt: "2026-12-02T18:50:00.000Z"
+    }
+  ];
+
   // --- State (persisted in localStorage) ---
   let profile = loadJson("fhub_profile", DEFAULT_PROFILE);
   let settings = loadJson("fhub_settings", { freelancerToken: "", geminiKey: "", freelancerUser: null });
@@ -29,6 +62,17 @@
   let hiddenIds = loadJson("fhub_hidden", []);
   let trackerItems = loadJson("fhub_tracker", []);
   let jobsList = [];
+
+  if (!localStorage.getItem("fhub_seeded_bids_v1")) {
+    SEEDED_CONFIRMED_BIDS.forEach(item => {
+      if (!hiddenIds.includes(item.id)) hiddenIds.push(item.id);
+      if (!hiddenIds.includes(normalizeProjectUrl(item.url))) hiddenIds.push(normalizeProjectUrl(item.url));
+      if (!trackerItems.some(t => t.id === item.id)) trackerItems.push(item);
+    });
+    saveJson("fhub_hidden", hiddenIds);
+    saveJson("fhub_tracker", trackerItems);
+    localStorage.setItem("fhub_seeded_bids_v1", "1");
+  }
 
   let activeNiche = "all";
   let only24h = false;
@@ -64,12 +108,49 @@
       updateCrawlStatsUI(projects, sourceBreakdown, lastCrawlAt);
       renderProjects();
     }
+    if (settings.freelancerToken) {
+      syncFreelancerBids(true);
+    }
     // Auto-crawl fresh projects on load if empty or older than 10 minutes
     const isStale = !lastCrawlAt || (Date.now() - new Date(lastCrawlAt).getTime() > 10 * 60 * 1000);
     if (projects.length === 0 || isStale) {
       crawlLiveProjects();
     }
   });
+
+  function normalizeProjectUrl(url) {
+    if (!url) return "";
+    return String(url)
+      .toLowerCase()
+      .split("?")[0]
+      .split("#")[0]
+      .replace(/\/(details|proposals|files|payments)\/?$/i, "")
+      .replace(/\/+$/, "");
+  }
+
+  function normalizeTitleKey(title) {
+    return String(title || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  function isProjectExcluded(p) {
+    if (!p) return true;
+    const idKey = String(p.id || "").toLowerCase();
+    const urlKey = normalizeProjectUrl(p.url);
+    const titleKey = normalizeTitleKey(p.title);
+
+    const hiddenSet = new Set(hiddenIds.map(x => String(x).toLowerCase()));
+    if (hiddenSet.has(idKey) || (urlKey && hiddenSet.has(urlKey)) || (titleKey && hiddenSet.has(titleKey))) {
+      return true;
+    }
+
+    return trackerItems.some(t => {
+      if (t.kind === "job") return false;
+      const tId = String(t.id || "").toLowerCase();
+      const tUrl = normalizeProjectUrl(t.url);
+      const tTitle = normalizeTitleKey(t.title);
+      return (idKey && tId === idKey) || (urlKey && tUrl === urlKey) || (titleKey && tTitle === titleKey);
+    });
+  }
 
   function loadJson(key, fallback) {
     try {
@@ -182,26 +263,26 @@
     $("studioApiBidBtn").addEventListener("click", submitDirectFreelancerBid);
     $("studioCopyOpenBtn").addEventListener("click", async () => {
       if (!selectedProject) return;
+      const proj = selectedProject;
       const pitch = $("studioPitchText").value;
       try { await navigator.clipboard.writeText(pitch); } catch (_) {}
       localStorage.setItem("fhub_last_pitch", pitch);
       updateAutofillBookmarklet();
-      window.open(selectedProject.url, "_blank", "noopener");
-      showToast("📋 Pitch copied & project opened! Paste or click your Autofill Bookmarklet.", "success");
+      window.open(proj.url, "_blank", "noopener");
+
+      if ($("studioAutoRemoveCb")?.checked) {
+        markProjectAppliedAndRemove(proj, "Bid Sent");
+        if (mobileBidDialog.open) mobileBidDialog.close();
+        showToast("📋 Pitch copied, project opened & removed from active list!", "success");
+      } else {
+        showToast("📋 Pitch copied & project opened! Paste or click your Autofill Bookmarklet.", "success");
+      }
     });
     $("studioMarkBidBtn").addEventListener("click", () => {
       if (!selectedProject) return;
-      addToTracker({
-        id: selectedProject.id,
-        title: selectedProject.title,
-        source: selectedProject.source,
-        url: selectedProject.url,
-        amount: $("studioBidAmount").value ? `${selectedProject.currencyCode || "USD"} ${$("studioBidAmount").value}` : selectedProject.budgetDisplay,
-        status: "Bid Sent",
-        kind: "freelance"
-      });
-      hideProject(selectedProject.id);
-      showToast("✅ Saved to Bid Tracker!", "success");
+      markProjectAppliedAndRemove(selectedProject, "Bid Sent");
+      if (mobileBidDialog.open) mobileBidDialog.close();
+      showToast("✅ Marked as Bid & removed from active list!", "success");
     });
 
     // Inbox & Smart Reply
@@ -234,11 +315,18 @@
     }));
 
     // Tracker
+    $("syncFlBidsBtn")?.addEventListener("click", () => syncFreelancerBids(false));
+    $("manualExcludeBtn")?.addEventListener("click", handleManualExclude);
+    $("manualExcludeInput")?.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); handleManualExclude(); }
+    });
     $("clearTrackerBtn").addEventListener("click", () => {
       if (trackerItems.length && confirm("Clear all tracked bids & applications?")) {
         trackerItems = [];
         saveJson("fhub_tracker", []);
         renderTracker();
+        updateCrawlStatsUI(projects, sourceBreakdown, lastCrawlAt);
+        renderProjects();
       }
     });
 
@@ -290,7 +378,13 @@
     }
 
     try {
-      const qs = new URLSearchParams({ query, maxAgeDays: "14" }).toString();
+      const excludeList = new Set(hiddenIds.map(x => String(x)));
+      trackerItems.forEach(t => { if (t.id) excludeList.add(String(t.id)); });
+      const qs = new URLSearchParams({
+        query,
+        maxAgeDays: "14",
+        excludeIds: Array.from(excludeList).slice(0, 100).join(",")
+      }).toString();
       const res = await fetch(`/api/crawl?${qs}`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.error || "Crawl failed");
@@ -315,7 +409,7 @@
   }
 
   function updateCrawlStatsUI(list, breakdown, ts) {
-    const visible = list.filter(p => !hiddenIds.includes(p.id));
+    const visible = list.filter(p => !isProjectExcluded(p));
     $("navBadgeFreelance").textContent = visible.length;
     $("cntAll").textContent = visible.length;
     $("cntMobile").textContent = visible.filter(p => p.niches?.includes("mobile_app")).length;
@@ -355,7 +449,7 @@
     const sortBy = $("flSortSelect").value;
     const q = $("flSearchInput").value.trim().toLowerCase();
 
-    let list = projects.filter(p => !hiddenIds.includes(p.id));
+    let list = projects.filter(p => !isProjectExcluded(p));
     if (activeNiche === "mobile_app") list = list.filter(p => p.niches?.includes("mobile_app"));
     else if (activeNiche === "bug_fix") list = list.filter(p => p.niches?.includes("bug_fix"));
     else if (activeNiche === "excel_sheets") list = list.filter(p => p.niches?.includes("excel_sheets"));
@@ -436,13 +530,20 @@
         </div>
         <div class="card-footer">
           <button type="button" class="btn btn-secondary btn-xs btn-hide-card">✕ Hide</button>
+          <button type="button" class="btn btn-success btn-xs btn-applied-card" title="Already applied/bid? Remove permanently & save to Tracker">✅ Applied</button>
           <button type="button" class="btn btn-amber btn-xs btn-open-studio">🚀 Inspect &amp; Bid</button>
         </div>
       `;
 
       card.querySelector(".btn-hide-card").addEventListener("click", e => {
         e.stopPropagation();
-        hideProject(p.id);
+        hideProject(p);
+      });
+
+      card.querySelector(".btn-applied-card").addEventListener("click", e => {
+        e.stopPropagation();
+        markProjectAppliedAndRemove(p, "Bid Sent");
+        showToast("✅ Marked as Applied & removed from list!", "success");
       });
 
       card.addEventListener("click", () => selectProjectInStudio(p));
@@ -457,11 +558,117 @@
     }
   }
 
-  function hideProject(id) {
-    if (!hiddenIds.includes(id)) hiddenIds.push(id);
+  function hideProject(projectOrId) {
+    const keys = typeof projectOrId === "object" && projectOrId !== null
+      ? [projectOrId.id, normalizeProjectUrl(projectOrId.url), normalizeTitleKey(projectOrId.title)]
+      : [projectOrId];
+    keys.forEach(k => {
+      if (k && !hiddenIds.includes(k)) hiddenIds.push(k);
+    });
     saveJson("fhub_hidden", hiddenIds);
+    if (selectedProject && isProjectExcluded(selectedProject)) {
+      selectedProject = null;
+      studioContent.classList.add("hidden");
+      studioEmpty.classList.remove("hidden");
+    }
     updateCrawlStatsUI(projects, sourceBreakdown, lastCrawlAt);
     renderProjects();
+  }
+
+  function markProjectAppliedAndRemove(project, status = "Bid Sent") {
+    if (!project) return;
+    addToTracker({
+      id: project.id,
+      title: project.title,
+      source: project.source || "Freelancer.com",
+      url: project.url,
+      amount: $("studioBidAmount")?.value && selectedProject?.id === project.id
+        ? `${project.currencyCode || "USD"} ${$("studioBidAmount").value}`
+        : (project.budgetDisplay || ""),
+      status,
+      kind: "freelance"
+    });
+    hideProject(project);
+  }
+
+  function handleManualExclude() {
+    const raw = ($("manualExcludeInput")?.value || "").trim();
+    if (!raw) return showToast("Paste a project URL or ID first.", "info");
+
+    const numMatch = raw.match(/(?:flc-)?(\d{6,12})/);
+    const normUrl = raw.startsWith("http") ? normalizeProjectUrl(raw) : "";
+    const id = numMatch ? `flc-${numMatch[1]}` : (normUrl || raw);
+    const titleFromSlug = raw.includes("/projects/")
+      ? decodeURIComponent(raw.split("/").filter(Boolean).pop() || "").replace(/-\d+$/, "").replace(/-/g, " ")
+      : raw;
+
+    markProjectAppliedAndRemove({
+      id,
+      title: titleFromSlug || id,
+      source: raw.includes("peopleperhour") ? "PeoplePerHour" : "Freelancer.com",
+      url: raw.startsWith("http") ? raw : `https://www.freelancer.com/projects/${numMatch ? numMatch[1] : raw}/details`,
+      budgetDisplay: "Manual Sync"
+    }, "Bid Sent");
+
+    $("manualExcludeInput").value = "";
+    showToast("✅ Marked as already bid & removed from active list!", "success");
+  }
+
+  async function syncFreelancerBids(silent = false) {
+    if (!settings.freelancerToken) {
+      if (!silent) showToast("Add Freelancer.com OAuth Token in ⚙️ Profile & Autofill to auto-sync past bids.", "info");
+      return;
+    }
+    const btn = $("syncFlBidsBtn");
+    if (btn && !silent) {
+      btn.disabled = true;
+      btn.textContent = "⏳ Syncing...";
+    }
+    try {
+      const res = await fetch("/api/freelancer/bids", {
+        headers: { "X-Freelancer-Token": settings.freelancerToken }
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Bid sync failed");
+
+      let added = 0;
+      (data.bids || []).forEach(b => {
+        if (!hiddenIds.includes(b.id)) {
+          added++;
+          hiddenIds.push(b.id);
+        }
+        const normUrl = normalizeProjectUrl(b.url);
+        if (normUrl && !hiddenIds.includes(normUrl)) hiddenIds.push(normUrl);
+        if (!trackerItems.some(t => t.id === b.id)) {
+          trackerItems.unshift({
+            id: b.id,
+            title: b.title,
+            source: "Freelancer.com (Synced)",
+            url: b.url,
+            amount: b.amount ? `${b.amount} (${b.period || 5}d)` : "",
+            status: b.awardStatus === "awarded" ? "Won" : "Bid Sent",
+            kind: "freelance",
+            savedAt: b.submittedAt
+          });
+        }
+      });
+
+      saveJson("fhub_hidden", hiddenIds);
+      saveJson("fhub_tracker", trackerItems);
+      renderTracker();
+      updateCrawlStatsUI(projects, sourceBreakdown, lastCrawlAt);
+      renderProjects();
+      if (!silent || added > 0) {
+        showToast(`🔄 Synced ${data.count} Freelancer bids (${added} newly excluded from feed)!`, "success");
+      }
+    } catch (err) {
+      if (!silent) showToast("Sync error: " + err.message, "error");
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "🔄 Sync Freelancer Bids";
+      }
+    }
   }
 
   // --- Direct Bid Studio ---
