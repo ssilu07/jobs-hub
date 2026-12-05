@@ -9,7 +9,7 @@
       email: "sumits7196@gmail.com",
       phone: "+91 8750257510",
       city: "Noida, India",
-      linkedIn: "https://www.linkedin.com/in/sumit-singh-android",
+      linkedIn: "https://www.linkedin.com/in/sumit-singh-208933229/",
       gitHub: "https://github.com/ssilu07",
       portfolio: "https://play.google.com/store/apps/details?id=com.royal.edunotes"
     },
@@ -55,6 +55,10 @@
 
   // --- State (persisted in localStorage) ---
   let profile = loadJson("fhub_profile", DEFAULT_PROFILE);
+  if (profile?.basicInfo && (!profile.basicInfo.linkedIn || String(profile.basicInfo.linkedIn).includes("sumit-singh-android"))) {
+    profile.basicInfo.linkedIn = DEFAULT_PROFILE.basicInfo.linkedIn;
+    saveJson("fhub_profile", profile);
+  }
   let settings = loadJson("fhub_settings", { freelancerToken: "", geminiKey: "", freelancerUser: null });
   let projects = loadJson("fhub_projects", []);
   let lastCrawlAt = localStorage.getItem("fhub_last_crawl") || null;
@@ -942,13 +946,14 @@
     const yrs = profile.workExperience?.yearsOfExperience || "4+";
     const portfolio = profile.basicInfo?.portfolio || "";
     const github = profile.basicInfo?.gitHub || "";
+    const linkedin = profile.basicInfo?.linkedIn || "";
     const m = String(lastMsg || "").toLowerCase();
 
     if (mode === "specs") {
       return `Thanks for reaching out! To give you an exact timeline and cleanest solution, could you share:\n1. Any screenshots, existing files/repo, or reference links?\n2. Your priority features or fixes?\n3. Your target deadline?\n\nOnce I review these, I can start immediately.`;
     }
     if (mode === "portfolio") {
-      return `Sure! Here is a quick look at my work (${yrs} yrs experience in Android/Kotlin/Flutter, Excel automation & AI-powered software):\n${portfolio ? `• Live App / Portfolio: ${portfolio}\n` : ""}${github ? `• GitHub: ${github}\n` : ""}\nI am available immediately and happy to share a milestone plan.`;
+      return `Sure! Here is a quick look at my work (${yrs} yrs experience in Android/Kotlin/Flutter, Excel automation & AI-powered software):\n${portfolio ? `• Live App / Portfolio: ${portfolio}\n` : ""}${github ? `• GitHub: ${github}\n` : ""}${linkedin ? `• LinkedIn: ${linkedin}\n` : ""}\nI am available immediately and happy to share a milestone plan.`;
     }
     if (mode === "quote") {
       return `That is completely doable — I can start today and deliver a clean, thoroughly tested result with regular progress updates. If you're ready, we can kick off the first milestone right away!`;
